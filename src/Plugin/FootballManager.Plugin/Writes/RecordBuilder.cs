@@ -15,10 +15,13 @@ namespace FootballManager.Plugin.Writes;
 //   12                      a whole number, signed; "u:16384" makes it unsigned and "l:..." a long
 //   "text"                  text
 //   "@Path", "@List[F=v]"   the game's own value, read from the request's record like /set's values
+//   "%Name"                 the record a ref=Name:Path (or refList) context resolved to, e.g. a player
+//   [ ... ]                 a list of the above, e.g. the players a mentoring group's edit sends: ["%P0", "%P1"]
 // e.g. {"$type": "Record", "TeamSelectionIndex": 10, "Role": "@AvailableRolesDropdown[Role=2048].RowData", "IsInPossession": true}.
 internal static class RecordBuilder
 {
     private const char SourcePrefix = '@';
+    public const char ContextPrefix = '%';
     private const string TypeField = "$type";
     private const string PlainRecord = "Record";
     private const string DynamicRecord = "DynamicReference";
@@ -55,6 +58,13 @@ internal static class RecordBuilder
                 }
 
                 break;
+            case JsonValueKind.Array:
+                foreach (var item in element.EnumerateArray())
+                {
+                    CollectSources(item, sources);
+                }
+
+                break;
             case JsonValueKind.String when element.GetString() is [SourcePrefix, ..] text:
                 sources[text] = ValueSource.Parse(text, text);
                 break;
@@ -68,6 +78,15 @@ internal static class RecordBuilder
         {
             case JsonValueKind.Object:
                 return BuildRecord(element, resolved);
+            case JsonValueKind.Array:
+                var items = new Il2CppSystem.Collections.Generic.List<TypedValue>();
+
+                foreach (var item in element.EnumerateArray())
+                {
+                    items.Add(Build(item, resolved));
+                }
+
+                return TypedValue.Create(items);
             case JsonValueKind.True:
             case JsonValueKind.False:
                 return TypedValue.Create(element.GetBoolean());
@@ -107,6 +126,13 @@ internal static class RecordBuilder
         if (text.StartsWith(SourcePrefix))
         {
             return TypedValue.CreateCopyFrom(resolved[text]);
+        }
+
+        if (text.Length > 1 && text[0] == ContextPrefix)
+        {
+            return resolved.TryGetValue(text, out var context)
+                ? TypedValue.CreateCopyFrom(context)
+                : throw new ArgumentException($"'{text}' names no context: pass it as ref={text[1..]}:Path.");
         }
 
         if (text.StartsWith("u:") && uint.TryParse(text[2..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var unsigned))

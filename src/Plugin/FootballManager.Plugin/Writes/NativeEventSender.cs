@@ -94,6 +94,12 @@ internal static class NativeEventSender
         var (source, contexts) = await DataQueries.ResolveSourceAsync(query, timeout);
         var values = await ValueSources.ResolveAsync(source, contexts, sources, timeout);
 
+        // A record built from JSON can carry the contexts' records ("%Name"), e.g. players resolved by ref=P0:Path.
+        foreach (var context in contexts)
+        {
+            values[$"{RecordBuilder.ContextPrefix}{context.Name}"] = context.Value;
+        }
+
         return await MainThreadDispatcher.RunAsync(() =>
         {
             var template = useTemplate ? EventRecorder.Last(InteropRecorder.NativeType, name) : null;

@@ -16,4 +16,13 @@ public interface IStaffGameClient
     /// search's size.
     /// </summary>
     Task<(List<StaffMember> Staff, int? Found)> SearchAsync(StaffSearchCriteria criteria, int scan, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The staff shortlist menu the game offers for a staff member among the staff search's results, or null when he
+    /// isn't among them.
+    /// </summary>
+    Task<StaffShortlistMenu?> GetShortlistMenuAsync(int staffId, CancellationToken cancellationToken = default);
+
+    /// <summary>Adds him to the staff shortlist for the menu's <paramref name="duration"/>-th choice.</summary>
+    Task ShortlistAsync(int staffId, int duration, CancellationToken cancellationToken = default);
 }

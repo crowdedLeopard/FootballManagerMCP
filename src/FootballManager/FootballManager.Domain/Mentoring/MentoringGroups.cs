@@ -18,6 +18,29 @@ public class MentoringGroup
     public List<MentoringMember> Members { get; set; } = [];
 }
 
+/// <summary>A change to one group's members: who was in it, who is to be, and, once applied, whether the game shows it.</summary>
+public class MentoringGroupChange
+{
+    public bool Applied { get; set; }
+    public int GroupId { get; set; }
+    public string GroupName { get; set; } = string.Empty;
+    public List<MentoringPlayer> MembersFrom { get; set; } = [];
+    public List<MentoringPlayer> MembersTo { get; set; } = [];
+    public List<MentoringPlayer> Added { get; set; } = [];
+    public List<MentoringPlayer> Removed { get; set; } = [];
+
+    /// <summary>Once applied: whether the group read back afterwards holds exactly the new members.</summary>
+    public bool? Done { get; set; }
+
+    public List<string> Notes { get; set; } = [];
+}
+
+public class MentoringPlayer
+{
+    public int PlayerId { get; set; }
+    public string Name { get; set; } = string.Empty;
+}
+
 public class MentoringMember
 {
     public int? PlayerId { get; set; }

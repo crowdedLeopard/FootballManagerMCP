@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Text.Json;
+using FootballManager.Application.Exceptions;
 using FootballManager.Application.Interfaces;
 using FootballManager.Domain.Staff;
 using FootballManager.Infrastructure.Constants;
@@ -200,6 +201,75 @@ internal sealed class StaffBridgeClient(GameBridge bridge) : IStaffGameClient
             InSearch().Base(rule).ToWrite("/native",
                 ("event", ruleEvent), ("field", $"Data:{data}"), ("template", "none"), ("hold", PlayerSearchConstants.HoldMs)),
             cancellationToken);
+    }
+
+    public async Task<StaffShortlistMenu?> GetShortlistMenuAsync(int staffId, CancellationToken cancellationToken = default)
+    {
+        Dictionary<string, JsonElement>? actions;
+
+        try
+        {
+            actions = (await bridge.GetRecordAsync<Dtos.Scouting.BridgeActionsDto>(
+                OnStaff(BridgeQuery.FromGame(), staffId).Props([ScoutingConstants.Actions]), cancellationToken)).Values.Actions;
+        }
+        catch (GameUnavailableException exception) when (exception.Message.Contains(StaffConstants.Results, StringComparison.Ordinal) &&
+                                                           (exception.Message.Contains("nothing has", StringComparison.Ordinal) ||
+                                                            exception.Message.Contains("No item of", StringComparison.Ordinal)))
+        {
+            return null;
+        }
+
+        var menu = new StaffShortlistMenu
+        {
+            CanAdd = actions?.ContainsKey(ActionKey(StaffConstants.AddToShortlistAction)) == true,
+            IsShortlisted = actions?.ContainsKey(ActionKey(StaffConstants.RemoveFromShortlistAction)) == true
+        };
+
+        var name = await bridge.GetRecordAsync<Dictionary<string, JsonElement>>(
+            InSearch().Base($"{StaffConstants.Results}[{GameConstants.UniqueId}={staffId.ToString(CultureInfo.InvariantCulture)}]")
+                .Props([StaffConstants.Name]),
+            cancellationToken);
+        menu.Name = Text(name.Values, StaffConstants.Name);
+
+        if (menu.CanAdd)
+        {
+            var items = await bridge.GetRecordAsync<Dtos.Scouting.BridgeMenuDto>(
+                OnShortlistMenu(staffId).Props([ScoutingConstants.MenuItems]), cancellationToken);
+            menu.Durations = (items.Values.Items.FirstOrDefault()?.ChildList ?? [])
+                .Select(entry => entry.RowData?.Text ?? entry.Text ?? string.Empty)
+                .ToList();
+        }
+
+        return menu;
+    }
+
+    public Task ShortlistAsync(int staffId, int duration, CancellationToken cancellationToken = default)
+    {
+        var payload = $"@{ScoutingConstants.MenuItems}[0].ChildList.{duration.ToString(CultureInfo.InvariantCulture)}.RowData.ActionData";
+
+        return bridge.WriteAsync<JsonElement>(
+            OnShortlistMenu(staffId).ToWrite("/native",
+                ("event", ScoutingConstants.DoActionEvent), ("field", $"Data:{payload}"), ("template", "none")),
+            cancellationToken);
+    }
+
+    // A staff member among the staff search's results, as the "Records" his menus apply to.
+    private static BridgeQuery OnStaff(BridgeQuery query, int staffId)
+    {
+        return ScoutingBridgeClient.InSearch(query, StaffConstants.StaffSearch)
+            .RefList(ScoutingConstants.Records, GameConstants.HumanRoot,
+                $"{StaffConstants.Results}[{GameConstants.UniqueId}={staffId.ToString(CultureInfo.InvariantCulture)}]")
+            .WithHumanAndTeam();
+    }
+
+    private static BridgeQuery OnShortlistMenu(int staffId)
+    {
+        return OnStaff(BridgeQuery.FromGame().Base(ScoutingConstants.Action).Context(ScoutingConstants.ActionId, StaffConstants.AddToShortlistAction), staffId);
+    }
+
+    private static string ActionKey(uint actionId)
+    {
+        return $"#{actionId.ToString(CultureInfo.InvariantCulture)}";
     }
 
     private static BridgeQuery InSearch()

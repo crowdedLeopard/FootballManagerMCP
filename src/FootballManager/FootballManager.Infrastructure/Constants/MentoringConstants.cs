@@ -14,6 +14,14 @@ internal static class MentoringConstants
 
     public static string Players(int index) => $"{Groups}[{index}].Players";
 
+    // A change goes as the game's group editor sends it: the group's whole new member list, on the group.
+    public const string EditEvent = "EventFmxEditMentoringGroup";
+    public const string MemberContext = "P";
+
+    public static string Group(int groupId) => $"{Groups}[{Id}={groupId}]";
+
+    public static string SquadPlayer(int playerId) => $"{TacticConstants.SquadPath}[{Id}={playerId}]";
+
     // On a group's player.
     public const string Age = "Age";
     public const string Influence = "HierarchyInfluenceCategoryString";

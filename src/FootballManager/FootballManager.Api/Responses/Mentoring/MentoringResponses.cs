@@ -13,6 +13,25 @@ public class MentoringGroupResponse
     public List<MentoringMemberResponse> Members { get; set; } = [];
 }
 
+public class MentoringGroupChangeResponse
+{
+    public bool Applied { get; set; }
+    public int GroupId { get; set; }
+    public required string GroupName { get; set; }
+    public List<MentoringPlayerResponse> MembersFrom { get; set; } = [];
+    public List<MentoringPlayerResponse> MembersTo { get; set; } = [];
+    public List<MentoringPlayerResponse> Added { get; set; } = [];
+    public List<MentoringPlayerResponse> Removed { get; set; } = [];
+    public bool? Done { get; set; }
+    public List<string> Notes { get; set; } = [];
+}
+
+public class MentoringPlayerResponse
+{
+    public int PlayerId { get; set; }
+    public required string Name { get; set; }
+}
+
 public class MentoringMemberResponse
 {
     public int? PlayerId { get; set; }

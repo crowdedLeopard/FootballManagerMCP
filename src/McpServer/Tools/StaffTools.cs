@@ -70,4 +70,29 @@ public static class StaffTools
             new { role, unemployedOnly, maxAge, minRoleRating, minAttributes, limit });
         return await response.ReadContentOrError();
     }
+
+    [McpServerTool(Name = "shortlist_staff")]
+    [Description("Put staff on the user's staff shortlist in their running game, as each one's 'Add To Staff " +
+                 "Shortlist' menu does. Each must be among the results of the game's staff search, so run " +
+                 "search_staff (apply=true) for their role first; one not found there comes back 'not found' with a " +
+                 "note. By default a dry run: each comes back 'planned', 'already shortlisted', 'not found' or 'not " +
+                 "offered', changing nothing. Only call again with apply=true once the user has agreed; each is then " +
+                 "'added' (read back on the shortlist) or 'not added'. Refused while a match is being played.")]
+    public static async Task<string> ShortlistStaff(
+        IHttpClientFactory httpFactory,
+        [Description("Staff ids, as search_staff lists them (1-10).")]
+        int[] staffIds,
+        [Description("How long to keep them on the shortlist, as the game's menu words it: 'Indefinitely' (the " +
+                     "default), '1 Month', '3 Months', '6 Months', '1 Year'.")]
+        string? duration = null,
+        [Description("False (the default) only checks. True adds them: only once the user has agreed.")]
+        bool apply = false)
+    {
+        var http = httpFactory.CreateClient("FootballManagerApi");
+
+        var response = await http.PutAsJsonAsync(
+            $"/api/v1/staff/shortlist?apply={apply.ToString().ToLowerInvariant()}",
+            new { staffIds, duration });
+        return await response.ReadContentOrError();
+    }
 }

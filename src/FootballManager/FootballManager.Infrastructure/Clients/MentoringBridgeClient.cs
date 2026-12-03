@@ -6,7 +6,9 @@ using FootballManager.Infrastructure.Constants;
 
 namespace FootballManager.Infrastructure.Clients;
 
-// The user's mentoring groups through the plugin's generic reads: the groups, then each group's players.
+// The user's mentoring groups through the plugin's generic reads: the groups, then each group's players. A group's
+// members change as the game's group editor confirms them: one EventFmxEditMentoringGroup on the group, carrying its
+// whole new member list (each player as his record, passed in as a ref context).
 internal sealed class MentoringBridgeClient(GameBridge bridge) : IMentoringGameClient
 {
     public async Task<MentoringGroups> GetGroupsAsync(CancellationToken cancellationToken = default)
@@ -52,6 +54,42 @@ internal sealed class MentoringBridgeClient(GameBridge bridge) : IMentoringGameC
         }
 
         return result;
+    }
+
+    public async Task<Dictionary<int, string>> GetSquadAsync(CancellationToken cancellationToken = default)
+    {
+        var squad = await bridge.GetSquadAsync<Dictionary<string, JsonElement>>([MentoringConstants.Id, MentoringConstants.Name], cancellationToken);
+        var players = new Dictionary<int, string>();
+
+        foreach (var player in squad.Items.Select(item => item.Values))
+        {
+            if (Int(player, MentoringConstants.Id) is { } id && Text(player, MentoringConstants.Name) is { } name)
+            {
+                players[id] = name;
+            }
+        }
+
+        return players;
+    }
+
+    public Task SetMembersAsync(int groupId, IReadOnlyList<int> playerIds, CancellationToken cancellationToken = default)
+    {
+        var query = BridgeQuery.FromHuman().Base(MentoringConstants.Group(groupId)).WithHumanAndTeam();
+        var members = new List<string>();
+
+        for (var i = 0; i < playerIds.Count; i++)
+        {
+            var context = $"{MentoringConstants.MemberContext}{i}";
+            query.Ref(context, MentoringConstants.SquadPlayer(playerIds[i]));
+            members.Add($"%{context}");
+        }
+
+        return bridge.WriteAsync<JsonElement>(
+            query.ToWrite("/native",
+                ("event", MentoringConstants.EditEvent),
+                ("data", JsonSerializer.Serialize(members)),
+                ("template", "none")),
+            cancellationToken);
     }
 
     // Numbers, also as the text some attributes come as ("14").

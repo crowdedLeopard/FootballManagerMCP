@@ -15,6 +15,13 @@ public interface IStaffService
     /// returns the best staff it found for the role.
     /// </summary>
     Task<Result<StaffSearchResult>> SearchAsync(StaffSearchCriteria criteria, bool apply, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Puts staff from the staff search's results on the staff shortlist for <paramref name="duration"/> (as the game's
+    /// menu words it, "Indefinitely" by default); a dry run unless <paramref name="apply"/>, each read back once sent.
+    /// </summary>
+    Task<Result<StaffShortlistResult>> ShortlistAsync(
+        IReadOnlyList<int> staffIds, string? duration, bool apply, CancellationToken cancellationToken = default);
 }
 
 public class StaffService(IStaffGameClient gameClient) : IStaffService
@@ -92,6 +99,85 @@ public class StaffService(IStaffGameClient gameClient) : IStaffService
         catch (GameRejectedException exception)
         {
             return Result.Fail<StaffSearchResult>(new ValidationError("game", [exception.Message]));
+        }
+    }
+
+    public const int MaxShortlist = 10;
+    public const string DefaultDuration = "Indefinitely";
+
+    public async Task<Result<StaffShortlistResult>> ShortlistAsync(
+        IReadOnlyList<int> staffIds, string? duration, bool apply, CancellationToken cancellationToken = default)
+    {
+        if (staffIds.Count is 0 or > MaxShortlist)
+        {
+            return Result.Fail<StaffShortlistResult>(new ValidationError("staffIds", [$"Give 1 to {MaxShortlist} staff ids."]));
+        }
+
+        var wanted = string.IsNullOrWhiteSpace(duration) ? DefaultDuration : duration.Trim();
+        var result = new StaffShortlistResult { Applied = apply, Duration = wanted };
+
+        try
+        {
+            var plan = new List<(StaffShortlistEntry Entry, int Duration)>();
+
+            foreach (var id in staffIds.Distinct())
+            {
+                var menu = await gameClient.GetShortlistMenuAsync(id, cancellationToken);
+                var entry = new StaffShortlistEntry { StaffId = id, Name = menu?.Name };
+                result.Staff.Add(entry);
+
+                if (menu is null)
+                {
+                    entry.Status = "not found";
+                    entry.Note = "He isn't in the staff search's results: run search_staff for his role first.";
+                    continue;
+                }
+
+                if (menu.IsShortlisted || !menu.CanAdd)
+                {
+                    entry.Status = menu.IsShortlisted ? "already shortlisted" : "not offered";
+                    entry.Note = menu.IsShortlisted ? null : "The game doesn't offer to shortlist him.";
+                    continue;
+                }
+
+                var index = menu.Durations.FindIndex(d => string.Equals(d, wanted, StringComparison.OrdinalIgnoreCase));
+
+                if (index < 0)
+                {
+                    return Result.Fail<StaffShortlistResult>(new ValidationError("duration",
+                        [$"'{wanted}' isn't a choice; the game offers {string.Join(", ", menu.Durations)}."]));
+                }
+
+                entry.Status = "planned";
+                plan.Add((entry, index));
+            }
+
+            if (!apply)
+            {
+                return Result.Ok(result);
+            }
+
+            foreach (var (entry, index) in plan)
+            {
+                try
+                {
+                    await gameClient.ShortlistAsync(entry.StaffId, index, cancellationToken);
+                    await Task.Delay(TimeSpan.FromMilliseconds(400), cancellationToken);
+                    var after = await gameClient.GetShortlistMenuAsync(entry.StaffId, cancellationToken);
+                    entry.Status = after?.IsShortlisted == true ? "added" : "not added";
+                }
+                catch (GameRejectedException exception)
+                {
+                    entry.Status = "not added";
+                    entry.Note = $"The game didn't take it ({exception.Message}).";
+                }
+            }
+
+            return Result.Ok(result);
+        }
+        catch (GameUnavailableException exception)
+        {
+            return Result.Fail<StaffShortlistResult>(new GameUnavailableError(exception.Message));
         }
     }
 

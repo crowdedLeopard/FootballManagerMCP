@@ -19,6 +19,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IInboxService, InboxService>();
         services.AddScoped<IStaffService, StaffService>();
         services.AddScoped<IMentoringService, MentoringService>();
+        services.AddScoped<ICaptaincyService, CaptaincyService>();
         services.AddScoped<IDatabaseSearchService, DatabaseSearchService>();
         services.AddScoped<ITrialsService, TrialsService>();
         services.AddScoped<ITrainingService, TrainingService>();

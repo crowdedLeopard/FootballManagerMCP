@@ -1,5 +1,20 @@
 ﻿namespace FootballManager.Api.Responses.Staff;
 
+public class StaffShortlistResponse
+{
+    public bool Applied { get; set; }
+    public required string Duration { get; set; }
+    public List<StaffShortlistEntryResponse> Staff { get; set; } = [];
+}
+
+public class StaffShortlistEntryResponse
+{
+    public int StaffId { get; set; }
+    public string? Name { get; set; }
+    public required string Status { get; set; }
+    public string? Note { get; set; }
+}
+
 public class ClubStaffResponse
 {
     public int? Total { get; set; }

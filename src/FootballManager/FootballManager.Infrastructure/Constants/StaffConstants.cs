@@ -67,6 +67,11 @@ internal static class StaffConstants
     // The staff search: the search record with Type 2 (the player search is 1).
     public const int StaffSearch = 2;
     public const string Results = "HumanPersonSearch.PersonList";
+
+    // A staff member's menus (FM.GamePlugin.ActionID PersonAddNonPlayersToShortlist, PersonRemoveNonPlayersFromShortlist):
+    // adding offers how long to keep him on the staff shortlist; removing is offered once he's on it.
+    public const uint AddToShortlistAction = 2016504392;
+    public const uint RemoveFromShortlistAction = 1798789238;
     public const string Status = "HumanPersonSearch.PersonListCountString";
     public const string RoleRule = PlayerSearchConstants.Filter + ".FilterRuleStaffRole";
     public const string EmployedRule = PlayerSearchConstants.Filter + ".FilterRuleEmployed";

@@ -48,4 +48,18 @@ public class StaffController(IStaffService staffService) : ControllerBase
         var result = await staffService.SearchAsync(criteria, apply, cancellationToken);
         return result.ToGetResult<StaffSearchResult, StaffSearchResponse>(search => search.Adapt<StaffSearchResponse>());
     }
+
+    /// <summary>
+    /// Puts staff from the staff search's results on the game's staff shortlist, as their "Add To Staff Shortlist" menu
+    /// does; a dry run unless apply=true, each read back once sent.
+    /// </summary>
+    [HttpPut("shortlist")]
+    public async Task<Results<Ok<StaffShortlistResponse>, BadRequest, NotFound, ProblemHttpResult>> ShortlistAsync(
+        [FromBody] ShortlistStaffRequest request,
+        [FromQuery] bool apply = false,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await staffService.ShortlistAsync(request.StaffIds, request.Duration, apply, cancellationToken);
+        return result.ToGetResult<StaffShortlistResult, StaffShortlistResponse>(shortlist => shortlist.Adapt<StaffShortlistResponse>());
+    }
 }
