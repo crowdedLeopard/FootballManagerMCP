@@ -23,6 +23,12 @@ internal sealed class BridgeQuery
         return new BridgeQuery(GameConstants.HumanRoot);
     }
 
+    /// <summary>The match open in the game (the match screen's record), there only while one is.</summary>
+    public static BridgeQuery FromLiveMatch()
+    {
+        return new BridgeQuery(LiveMatchConstants.Root);
+    }
+
     /// <summary>The game itself, which holds what isn't anyone's: the menu actions a record offers.</summary>
     public static BridgeQuery FromGame()
     {

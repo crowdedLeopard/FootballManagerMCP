@@ -292,6 +292,27 @@ public class MappingConfig
             .Map(dest => dest.Analysis, src => src.Analysis, src => src.Analysis.Count > 0);
 
         Rounded(config.NewConfig<StyleAverages, StyleAveragesResponse>());
+
+        RegisterLiveMatch(config);
+    }
+
+    // The match being played: flags and empty lists are left out, like a finished match's.
+    private static void RegisterLiveMatch(TypeAdapterConfig config)
+    {
+        Rounded(config.NewConfig<LiveMatchPlayer, LiveMatchPlayerResponse>())
+            .Map(dest => dest.CameOnAsSubstitute, src => src.CameOnAsSubstitute ? true : (bool?)null)
+            .Map(dest => dest.YellowCard, src => src.YellowCard ? true : (bool?)null)
+            .Map(dest => dest.RedCard, src => src.RedCard ? true : (bool?)null)
+            .Map(dest => dest.Injured, src => src.Injured ? true : (bool?)null);
+
+        config.NewConfig<LiveMatchIncident, LiveMatchIncidentResponse>();
+        config.NewConfig<DugoutNote, DugoutNoteResponse>();
+
+        Rounded(config.NewConfig<LiveMatch, LiveMatchResponse>())
+            .Map(dest => dest.IsFinished, src => src.IsFinished ? true : (bool?)null)
+            .Map(dest => dest.Incidents, src => src.Incidents, src => src.Incidents.Count > 0)
+            .Map(dest => dest.Dugout, src => src.Dugout, src => src.Dugout.Count > 0)
+            .Map(dest => dest.OpponentPlayers, src => src.OpponentPlayers, src => src.OpponentPlayers.Count > 0);
     }
 
     // The game keeps full precision; two decimals is all a reader needs.

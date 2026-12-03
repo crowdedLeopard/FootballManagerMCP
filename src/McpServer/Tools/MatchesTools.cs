@@ -26,6 +26,31 @@ public static class MatchesTools
         return await response.ReadContentOrError();
     }
 
+    [McpServerTool(Name = "get_live_match")]
+    [Description("Read the match the user is playing in Football Manager 27 right now, live from the match engine, " +
+                 "while it is on (also at half-time and full-time, until they leave the match). Read-only: it " +
+                 "changes nothing in the game. From the user's side: score (goalsFor/goalsAgainst), the engine's " +
+                 "clock (matchTime) and the clock of what the user is watching (playbackTime, which can trail the " +
+                 "engine by a few seconds to a minute, so a goal may show here just before they see it), period " +
+                 "(e.g. FirstHalf, HalfTime, SecondHalf), possession over the last five minutes, the game's one-line " +
+                 "performance summary, both teams' numbers so far (as get_match gives them: xG, shots, possession, " +
+                 "chances, passes, PPDA, tackles, headers, cards, average rating), the match's incidents in order " +
+                 "(goals with scorer and assister, missed penalties; an incident the game gives no name for comes " +
+                 "as 'Unknown' with its code; cards and substitutions are on the players), the dugout timeline (the assistant's and analyst's advice with its minute, and scores " +
+                 "from other grounds), and every player in both matchday squads: position now (on the pitch only), " +
+                 "rating, condition in percent with the game's word for it, body language, cards, injury, who came " +
+                 "on or went off and when; the user's players also carry their numbers so far (as in get_match). " +
+                 "Use it to advise on substitutions, tired or booked players, shouts and tactical changes during a " +
+                 "match; get_tactics gives the tactic itself. Call it again for fresh numbers: each call is a " +
+                 "snapshot. Fails with a 503 when the game isn't running or no match is open.")]
+    public static async Task<string> GetLiveMatch(IHttpClientFactory httpFactory)
+    {
+        var http = httpFactory.CreateClient("FootballManagerApi");
+
+        var response = await http.GetAsync("/api/v1/matches/live");
+        return await response.ReadContentOrError();
+    }
+
     [McpServerTool(Name = "get_match")]
     [Description("Get one of the user's matches in depth: the summary (as in get_matches), both teams' numbers (xG, " +
                  "possession, shots, chances created, crosses, passes, progressive and final-third passes, PPDA, " +
