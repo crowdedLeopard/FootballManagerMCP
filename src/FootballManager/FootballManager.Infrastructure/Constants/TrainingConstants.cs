@@ -84,6 +84,25 @@ internal static class TrainingConstants
     public const string IntensityRows = "IndividualTrainingIntensityList";
     public const long Holidays = 19;
 
+    // The training position and role are set from the player's "Position/Role" menu (FM.GamePlugin.ActionID
+    // PersonTrainingNewPosition), as the individual training screen does: game.Action for the player, its first item
+    // the positions and under each the roles, each role's entry sending EventFmxDoAction with its payload.
+    public const uint PositionAction = 1799516016;
+    public const string PositionCanEdit = "TrainingPosition.CanEdit";
+
+    // The out-of-possession role goes as a focus does: the record with the new row, on its own event.
+    public const string OutOfPossessionEvent = "EventFmxPlayerOOPTrainingRoleChanged";
+    public const string OutOfPossessionRecord = "OOPTraining";
+    public const string OutOfPossessionCanEdit = "OOPTraining.CanEdit";
+    public const string OutOfPossessionRowField = "IndividualOOPTrainingRoleRow";
+    public const string OutOfPossessionChoicesField = "PossibleIndividualOOPTrainingRoles";
+    public const string OutOfPossessionChoices = "OOPTraining." + OutOfPossessionChoicesField;
+
+    public static readonly string[] OutOfPossessionFields =
+        ["EventData", "CanEdit", "Available", "HumanControlled", "UnavailableReason", "IndividualOOPTrainingRole"];
+
+    public static readonly string[] PositionState = [PositionCanEdit, OutOfPossessionCanEdit, OutOfPossessionChoices];
+
     public static string PlayerTrainingOf(int playerId)
     {
         return $"{Squad}[{GameConstants.UniqueId}={playerId}].{PlayerTraining}";

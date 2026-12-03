@@ -1,4 +1,4 @@
-using Asp.Versioning;
+﻿using Asp.Versioning;
 using FootballManager.Api.Extensions;
 using FootballManager.Api.Requests.Training;
 using FootballManager.Api.Responses.Training;
@@ -38,5 +38,21 @@ public class TrainingController(ITrainingService trainingService) : ControllerBa
     {
         var result = await trainingService.SetTrainingAsync(request.Adapt<TrainingEdits>(), apply, cancellationToken);
         return result.ToGetResult<TrainingChanges, TrainingChangesResponse>(changes => changes.Adapt<TrainingChangesResponse>());
+    }
+
+    /// <summary>
+    /// Changes a player's training position and role (from his "Position/Role" training menu) and his out-of-possession
+    /// training role; a dry run unless apply=true, read back once sent.
+    /// </summary>
+    [HttpPut("players/{playerId:int}/position")]
+    public async Task<Results<Ok<TrainingPositionChangeResponse>, BadRequest, NotFound, ProblemHttpResult>> SetPositionAsync(
+        int playerId,
+        [FromBody] SetTrainingPositionRequest request,
+        [FromQuery] bool apply = false,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await trainingService.SetPositionAsync(
+            playerId, request.Position, request.Role, request.OutOfPossessionRole, apply, cancellationToken);
+        return result.ToGetResult<TrainingPositionChange, TrainingPositionChangeResponse>(change => change.Adapt<TrainingPositionChangeResponse>());
     }
 }

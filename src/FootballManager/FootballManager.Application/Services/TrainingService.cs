@@ -16,6 +16,13 @@ public interface ITrainingService
     /// <paramref name="apply"/> is set, reading each back afterwards.
     /// </summary>
     Task<Result<TrainingChanges>> SetTrainingAsync(TrainingEdits edits, bool apply, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Plans a player's training position and role, and his out-of-possession role, against the choices the game offers
+    /// him; sends them only when <paramref name="apply"/> is set, reading them back afterwards.
+    /// </summary>
+    Task<Result<TrainingPositionChange>> SetPositionAsync(
+        int playerId, string? position, string? role, string? outOfPossessionRole, bool apply, CancellationToken cancellationToken = default);
 }
 
 // A player's training changes through the dropdowns of his individual training screen, a session through its card in
@@ -84,6 +91,162 @@ public class TrainingService(ITrainingGameClient gameClient) : ITrainingService
         {
             return Result.Fail<TrainingChanges>(new GameUnavailableError(exception.Message));
         }
+    }
+
+    public async Task<Result<TrainingPositionChange>> SetPositionAsync(
+        int playerId, string? position, string? role, string? outOfPossessionRole, bool apply, CancellationToken cancellationToken = default)
+    {
+        if (position is null && role is null && outOfPossessionRole is null)
+        {
+            return Result.Fail<TrainingPositionChange>(new ValidationError("position", ["Give a position and role, an out-of-possession role, or both."]));
+        }
+
+        if ((position is null) != (role is null))
+        {
+            return Result.Fail<TrainingPositionChange>(new ValidationError("role", ["A position and its role go together: give both."]));
+        }
+
+        try
+        {
+            var training = await gameClient.GetTrainingAsync(cancellationToken);
+            var player = training.Players.FirstOrDefault(p => p.PlayerId == playerId);
+            var choices = player is null ? null : await gameClient.GetPositionChoicesAsync(playerId, cancellationToken);
+
+            if (player is null || choices is null)
+            {
+                return Result.Fail<TrainingPositionChange>(new ValidationError("playerId", [$"No player of the training squad has id {playerId} (see get_training)."]));
+            }
+
+            var change = new TrainingPositionChange
+            {
+                Applied = apply,
+                PlayerId = playerId,
+                Name = player.Name,
+                PositionFrom = player.Position,
+                RoleFrom = player.RoleName,
+                OutOfPossessionRoleFrom = player.OutOfPossessionRole
+            };
+
+            (int Position, int Role)? pick = null;
+            OutOfPossessionRoleChoice? oop = null;
+
+            if (position is not null)
+            {
+                var slot = choices.Positions.FirstOrDefault(p => Same(p.Position, position));
+
+                if (!choices.CanEdit)
+                {
+                    return Fail($"{player.Name}'s training position is set by the staff; the user can take his training back in the game.");
+                }
+
+                if (slot is null)
+                {
+                    return Fail($"{player.Name} can't train at {position}; his positions are {string.Join(", ", choices.Positions.Select(p => p.Position))}.");
+                }
+
+                var roleIndex = slot.Roles.FindIndex(r => Same(r, role!));
+
+                if (roleIndex < 0)
+                {
+                    return Fail($"At {slot.Position} {player.Name} can train as {string.Join(", ", slot.Roles)}; not '{role}'.");
+                }
+
+                change.PositionTo = slot.Position;
+                change.RoleTo = slot.Roles[roleIndex];
+
+                if (Same(slot.Position, player.Position ?? "") && Same(change.RoleTo, player.RoleName ?? ""))
+                {
+                    change.Notes.Add($"{player.Name} already trains at {slot.Position} as {change.RoleTo}.");
+                }
+                else
+                {
+                    pick = (slot.Index, roleIndex);
+                }
+            }
+
+            if (outOfPossessionRole is not null)
+            {
+                oop = choices.OutOfPossessionRoles.FirstOrDefault(r => Same(r.Name, outOfPossessionRole));
+
+                if (!choices.OutOfPossessionCanEdit)
+                {
+                    return Fail($"{player.Name}'s out-of-possession training role is set by the staff.");
+                }
+
+                if (oop is null)
+                {
+                    return Fail($"'{outOfPossessionRole}' isn't an out-of-possession role he can train: {string.Join(", ", choices.OutOfPossessionRoles.Select(r => r.Name))}.");
+                }
+
+                change.OutOfPossessionRoleTo = oop.Name;
+
+                if (Same(oop.Name, player.OutOfPossessionRole ?? "None"))
+                {
+                    change.Notes.Add($"{player.Name} already trains as {oop.Name} out of possession.");
+                    oop = null;
+                }
+            }
+
+            if (!apply)
+            {
+                return Result.Ok(change);
+            }
+
+            try
+            {
+                if (pick is { } p)
+                {
+                    await gameClient.SetPositionAsync(playerId, p.Position, p.Role, cancellationToken);
+                }
+
+                if (oop is not null)
+                {
+                    await gameClient.SetOutOfPossessionRoleAsync(playerId, oop.Id, cancellationToken);
+                }
+            }
+            catch (GameRejectedException exception)
+            {
+                change.Notes.Add($"The game didn't take it ({exception.Message}).");
+            }
+
+            for (var read = 0; read < ReadBacks; read++)
+            {
+                await Task.Delay(ReadBackPause, cancellationToken);
+                var now = (await gameClient.GetTrainingAsync(cancellationToken)).Players.FirstOrDefault(x => x.PlayerId == playerId);
+
+                if (pick is not null)
+                {
+                    change.PositionAndRoleDone = now is not null && Same(now.Position ?? "", change.PositionTo!) && Same(now.RoleName ?? "", change.RoleTo!);
+                }
+
+                if (oop is not null)
+                {
+                    change.OutOfPossessionRoleDone = now is not null && Same(now.OutOfPossessionRole ?? "None", oop.Name);
+                }
+
+                if (change.PositionAndRoleDone != false && change.OutOfPossessionRoleDone != false)
+                {
+                    break;
+                }
+            }
+
+            return Result.Ok(change);
+
+            Result<TrainingPositionChange> Fail(string message) =>
+                Result.Fail<TrainingPositionChange>(new ValidationError("players", [message]));
+        }
+        catch (GameUnavailableException exception)
+        {
+            return Result.Fail<TrainingPositionChange>(new GameUnavailableError(exception.Message));
+        }
+    }
+
+    // Names and codes compared without case, spaces, hyphens or brackets: "BallPlayingCentreBack" is
+    // "Ball-Playing Centre-Back", "D (C)" is "DC".
+    private static bool Same(string a, string b)
+    {
+        static string Key(string text) => new string(text.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+        return Key(a) == Key(b);
     }
 
     // What can be told without the game.

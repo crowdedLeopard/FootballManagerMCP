@@ -116,6 +116,137 @@ internal sealed class TrainingBridgeClient(GameBridge bridge, GameVocabulary voc
         await SendAsync(TrainingConstants.CommitSessionEdit, ("data", "null"), cancellationToken);
     }
 
+    public async Task<TrainingPositionState?> GetPositionChoicesAsync(int playerId, CancellationToken cancellationToken = default)
+    {
+        Dictionary<string, JsonElement> menu;
+        Dictionary<string, JsonElement> training;
+
+        try
+        {
+            menu = (await bridge.GetRecordAsync<Dictionary<string, JsonElement>>(
+                OnPositionMenu(playerId).Props([ScoutingConstants.MenuItems]), cancellationToken)).Values;
+            training = (await bridge.GetRecordAsync<Dictionary<string, JsonElement>>(
+                OnPlayerTraining(playerId).Props(TrainingConstants.PositionState), cancellationToken)).Values;
+        }
+        catch (GameUnavailableException exception) when (exception.Message.Contains("in time", StringComparison.Ordinal) ||
+                                                           exception.Message.Contains("not a game property", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var state = new TrainingPositionState
+        {
+            CanEdit = Flag(training, TrainingConstants.PositionCanEdit),
+            OutOfPossessionCanEdit = Flag(training, TrainingConstants.OutOfPossessionCanEdit)
+        };
+
+        // Items[0] is "Position/Role": its children the positions, theirs the roles.
+        if (menu.TryGetValue(ScoutingConstants.MenuItems, out var items) && items.ValueKind == JsonValueKind.Array &&
+            items.GetArrayLength() > 0 && items[0].TryGetProperty("ChildList", out var positions) &&
+            positions.ValueKind == JsonValueKind.Array)
+        {
+            var index = 0;
+
+            foreach (var position in positions.EnumerateArray())
+            {
+                var text = position.TryGetProperty("RowData", out var row) && row.TryGetProperty("Text", out var label)
+                    ? label.GetString() ?? string.Empty
+                    : string.Empty;
+                var roles = position.TryGetProperty("ChildList", out var children) && children.ValueKind == JsonValueKind.Array
+                    ? children.EnumerateArray()
+                        .Select(role => role.TryGetProperty("RowData", out var data) && data.TryGetProperty("Text", out var name) ? name.GetString() ?? "" : "")
+                        .ToList()
+                    : [];
+
+                state.Positions.Add(new TrainingPositionChoice { Position = PositionCode(text), Index = index++, Roles = roles });
+            }
+        }
+
+        if (training.TryGetValue(TrainingConstants.OutOfPossessionChoices, out var choices) && choices.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var choice in Rows(choices))
+            {
+                state.OutOfPossessionRoles.Add(choice);
+            }
+        }
+
+        return state;
+    }
+
+    public Task SetPositionAsync(int playerId, int positionIndex, int roleIndex, CancellationToken cancellationToken = default)
+    {
+        // The entry's payload, as the game built it for the menu: the position's role, under "Position/Role".
+        var payload = $"@{ScoutingConstants.MenuItems}[0].ChildList.{positionIndex}.ChildList.{roleIndex}.RowData.ActionData";
+
+        return bridge.WriteAsync<JsonElement>(
+            OnPositionMenu(playerId).ToWrite("/native",
+                ("event", ScoutingConstants.DoActionEvent), ("field", $"Data:{payload}"), ("template", "none")),
+            cancellationToken);
+    }
+
+    public Task SetOutOfPossessionRoleAsync(int playerId, long role, CancellationToken cancellationToken = default)
+    {
+        // As a focus goes: the player's out-of-possession record with the new row in it, field by field.
+        var data = new Dictionary<string, string>();
+
+        foreach (var field in TrainingConstants.OutOfPossessionFields)
+        {
+            data[field] = $"@{TrainingConstants.OutOfPossessionRecord}.{field}";
+        }
+
+        data[TrainingConstants.OutOfPossessionRowField] = $"@{TrainingConstants.OutOfPossessionRecord}.{TrainingConstants.OutOfPossessionChoicesField}[{Selector}={role}]";
+        data[TrainingConstants.OutOfPossessionChoicesField] = $"@{TrainingConstants.OutOfPossessionRecord}.{TrainingConstants.OutOfPossessionChoicesField}";
+
+        return bridge.WriteAsync<JsonElement>(
+            OnPlayerTraining(playerId).ToWrite("/native",
+                ("event", TrainingConstants.OutOfPossessionEvent),
+                ("data", JsonSerializer.Serialize(data)),
+                ("template", "none")),
+            cancellationToken);
+    }
+
+    // "D (C)" as an FM code: "DC"; "ST (C)" is "ST".
+    private static string PositionCode(string text)
+    {
+        var code = new string(text.Where(char.IsLetter).ToArray()).ToUpperInvariant();
+        return code == "STC" ? "ST" : code;
+    }
+
+    // A dropdown's rows, those under a heading included: {PropertyValue, DisplayValue}.
+    private static IEnumerable<OutOfPossessionRoleChoice> Rows(JsonElement rows)
+    {
+        foreach (var row in rows.EnumerateArray())
+        {
+            if (row.TryGetProperty("ChildList", out var children) && children.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var child in Rows(children))
+                {
+                    yield return child;
+                }
+            }
+            else if (row.TryGetProperty("PropertyValue", out var id) && id.ValueKind == JsonValueKind.Number &&
+                     row.TryGetProperty("DisplayValue", out var name))
+            {
+                yield return new OutOfPossessionRoleChoice { Id = id.GetInt64(), Name = name.GetString() ?? string.Empty };
+            }
+        }
+    }
+
+    private static bool Flag(Dictionary<string, JsonElement> values, string key)
+    {
+        return values.TryGetValue(key, out var value) && value.ValueKind == JsonValueKind.True;
+    }
+
+    // The player's "Position/Role" training menu: game.Action, by its id, for the player's training squad entry.
+    private static BridgeQuery OnPositionMenu(int playerId)
+    {
+        return BridgeQuery.FromGame()
+            .Base(ScoutingConstants.Action)
+            .Context(ScoutingConstants.ActionId, TrainingConstants.PositionAction)
+            .RefList(ScoutingConstants.Records, GameConstants.HumanRoot, $"{TrainingConstants.Squad}[{GameConstants.UniqueId}={playerId}]")
+            .WithHumanAndTeam();
+    }
+
     private Task<BridgeTrainingCalendarDto> CalendarAsync(CancellationToken cancellationToken)
     {
         return ValuesAsync<BridgeTrainingCalendarDto>(

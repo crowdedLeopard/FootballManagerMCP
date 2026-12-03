@@ -1,4 +1,4 @@
-using FootballManager.Domain.Training;
+﻿using FootballManager.Domain.Training;
 
 namespace FootballManager.Application.Interfaces;
 
@@ -22,4 +22,16 @@ public interface ITrainingGameClient
     /// holds <paramref name="current"/>, as editing the session's card in the calendar does.
     /// </summary>
     Task SetSessionAsync(string date, int slot, int current, int session, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The training positions and roles the player's "Position/Role" menu offers, and the out-of-possession roles his
+    /// training screen offers. Null when he isn't in the training squad.
+    /// </summary>
+    Task<TrainingPositionState?> GetPositionChoicesAsync(int playerId, CancellationToken cancellationToken = default);
+
+    /// <summary>Picks a position and role in the player's "Position/Role" menu, by their indexes in it.</summary>
+    Task SetPositionAsync(int playerId, int positionIndex, int roleIndex, CancellationToken cancellationToken = default);
+
+    /// <summary>Sets the player's out-of-possession training role, as its dropdown does.</summary>
+    Task SetOutOfPossessionRoleAsync(int playerId, long role, CancellationToken cancellationToken = default);
 }

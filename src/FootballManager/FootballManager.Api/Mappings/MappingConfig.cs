@@ -66,6 +66,8 @@ public class MappingConfig
             .Map(dest => dest.Vacancies, src => src.Vacancies.Count > 0 ? src.Vacancies : null);
         config.NewConfig<StaffSearchCriteria, StaffSearchPlanResponse>()
             .Map(dest => dest.MinAttributes, src => src.MinAttributes.Count > 0 ? src.MinAttributes : null);
+        config.NewConfig<TrainingPositionChange, TrainingPositionChangeResponse>()
+            .Map(dest => dest.Notes, src => src.Notes.Count > 0 ? src.Notes : null);
         config.NewConfig<StaffSearchResult, StaffSearchResponse>()
             .Map(dest => dest.Notes, src => src.Notes.Count > 0 ? src.Notes : null);
 
