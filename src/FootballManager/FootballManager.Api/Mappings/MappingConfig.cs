@@ -1,4 +1,4 @@
-using FootballManager.Api.Requests.Scouting;
+﻿using FootballManager.Api.Requests.Scouting;
 using FootballManager.Api.Responses.Competitions;
 using FootballManager.Api.Requests.Tactics.Editing;
 using FootballManager.Api.Requests.Training;
@@ -7,6 +7,7 @@ using FootballManager.Api.Responses.Matches;
 using FootballManager.Api.Responses.Messages;
 using FootballManager.Api.Responses.Players;
 using FootballManager.Api.Responses.Scouting;
+using FootballManager.Api.Responses.Staff;
 using FootballManager.Api.Responses.Teams;
 using FootballManager.Api.Responses.Trials;
 using FootballManager.Api.Responses.Tactics.Effectiveness;
@@ -17,6 +18,7 @@ using FootballManager.Domain.Matches;
 using FootballManager.Domain.Messages;
 using FootballManager.Domain.Players;
 using FootballManager.Domain.Scouting;
+using FootballManager.Domain.Staff;
 using FootballManager.Domain.Tactics;
 using FootballManager.Domain.Tactics.Editing;
 using FootballManager.Domain.Tactics.Effectiveness;
@@ -58,6 +60,14 @@ public class MappingConfig
         RegisterMessages(config);
         RegisterTraining(config);
         RegisterCompetitions(config);
+
+        // Empty lists are left out.
+        config.NewConfig<StaffDepartment, StaffDepartmentResponse>()
+            .Map(dest => dest.Vacancies, src => src.Vacancies.Count > 0 ? src.Vacancies : null);
+        config.NewConfig<StaffSearchCriteria, StaffSearchPlanResponse>()
+            .Map(dest => dest.MinAttributes, src => src.MinAttributes.Count > 0 ? src.MinAttributes : null);
+        config.NewConfig<StaffSearchResult, StaffSearchResponse>()
+            .Map(dest => dest.Notes, src => src.Notes.Count > 0 ? src.Notes : null);
 
         config.NewConfig<DatabaseSearch, DatabaseSearchResponse>()
             .Map(dest => dest.Count, src => src.Results.Count);

@@ -1,4 +1,4 @@
-using FootballManager.Application.Services;
+﻿using FootballManager.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FootballManager.Application;
@@ -17,6 +17,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IScoutingEditingService, ScoutingEditingService>();
         services.AddScoped<IPlayerSearchService, PlayerSearchService>();
         services.AddScoped<IInboxService, InboxService>();
+        services.AddScoped<IStaffService, StaffService>();
         services.AddScoped<IDatabaseSearchService, DatabaseSearchService>();
         services.AddScoped<ITrialsService, TrialsService>();
         services.AddScoped<ITrainingService, TrainingService>();

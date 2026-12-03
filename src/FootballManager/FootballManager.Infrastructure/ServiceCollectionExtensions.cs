@@ -1,4 +1,4 @@
-using FootballManager.Application.Interfaces;
+﻿using FootballManager.Application.Interfaces;
 using FootballManager.Infrastructure.Clients;
 using FootballManager.Infrastructure.Mappings;
 using FootballManager.Infrastructure.Settings;
@@ -44,6 +44,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IScoutingEditorGameClient, ScoutingEditorBridgeClient>();
         services.AddScoped<IPlayerSearchGameClient, PlayerSearchBridgeClient>();
         services.AddScoped<IInboxGameClient, InboxBridgeClient>();
+        services.AddScoped<IStaffGameClient, StaffBridgeClient>();
         services.AddScoped<ITrainingGameClient, TrainingBridgeClient>();
         services.AddScoped<ICompetitionsGameClient, CompetitionsBridgeClient>();
         services.AddScoped<DatabaseSearchBridgeClient>();
