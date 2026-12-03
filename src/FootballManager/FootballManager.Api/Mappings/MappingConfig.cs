@@ -116,6 +116,10 @@ public class MappingConfig
             .Map(dest => dest.CanReply, src => src.CanReply ? true : (bool?)null)
             .Map(dest => dest.HasReplied, src => src.HasReplied ? true : (bool?)null)
             .Map(dest => dest.IsForwarded, src => src.IsForwarded ? true : (bool?)null);
+
+        config.NewConfig<StaffMeetingSuggestion, StaffMeetingSuggestionResponse>()
+            .Map(dest => dest.IsActioned, src => src.IsActioned ? true : (bool?)null)
+            .Map(dest => dest.IsAcknowledged, src => src.IsAcknowledged ? true : (bool?)null);
     }
 
     // Flags and empty lists that only repeat the usual case are left out, keeping long player lists short.

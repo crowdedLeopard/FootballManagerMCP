@@ -21,4 +21,7 @@ public class InboxMessageResponse
     /// <summary>For a forwarded article: where it was published, and its text when asked for.</summary>
     public string? Source { get; set; }
     public string? Article { get; set; }
+
+    /// <summary>A weekly staff-meeting message's advice, topic by topic.</summary>
+    public List<StaffMeetingTopicResponse>? StaffMeeting { get; set; }
 }

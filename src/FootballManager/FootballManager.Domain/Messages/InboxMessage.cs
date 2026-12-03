@@ -36,4 +36,7 @@ public class InboxMessage
 
     /// <summary>A forwarded article's text, when asked for.</summary>
     public string? Article { get; set; }
+
+    /// <summary>A weekly staff-meeting message's advice, topic by topic (its body is only a heading).</summary>
+    public List<StaffMeetingTopic>? StaffMeeting { get; set; }
 }

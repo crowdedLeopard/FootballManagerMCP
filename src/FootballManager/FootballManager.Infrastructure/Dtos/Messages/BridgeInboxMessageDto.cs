@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using FootballManager.Infrastructure.Constants;
 
@@ -50,4 +51,31 @@ internal sealed class BridgeInboxMessageDto
 
     [JsonPropertyName(InboxConstants.Article)]
     public string? Article { get; set; }
+
+    [JsonPropertyName(InboxConstants.ActionReferences)]
+    public JsonElement? ActionReferences { get; set; }
+
+    /// <summary>The kind of weekly staff meeting a staff-advice message reports, if it is one.</summary>
+    public int? StaffMeetingType()
+    {
+        if (ActionReferences is not { ValueKind: JsonValueKind.Array } references)
+        {
+            return null;
+        }
+
+        foreach (var reference in references.EnumerateArray())
+        {
+            if (reference.ValueKind == JsonValueKind.Object &&
+                reference.TryGetProperty(InboxConstants.ActionReference, out var record) &&
+                record.ValueKind == JsonValueKind.Object &&
+                record.TryGetProperty(InboxConstants.StaffMeetingType, out var type) &&
+                type.ValueKind == JsonValueKind.Number &&
+                type.TryGetInt32(out var value))
+            {
+                return value;
+            }
+        }
+
+        return null;
+    }
 }

@@ -12,7 +12,11 @@ public static class InboxTools
                  "players asking to talk, press conferences, and press articles the staff forward. For each message: " +
                  "its id, date and time, sender, title, subtitle (what it's about), body, whether it's been read, and " +
                  "flags the game sets: isImportant, isPriority, canReply (the game offers answers to pick in the " +
-                 "message), hasReplied, isForwarded (a press article; source is where it was published). Also the " +
+                 "message), hasReplied, isForwarded (a press article; source is where it was published). The weekly " +
+                 "staff-meeting messages (Staffing, Coaching, Tactical, Development, Recruitment Advice and so on), " +
+                 "whose body is only a heading, also carry staffMeeting: the advice itself, topic by topic (name, " +
+                 "intro, and each suggestion's text, the game's action button for it, and isActioned/isAcknowledged " +
+                 "when the user has acted on it), e.g. which staff to hire for which vacancy. Also the " +
                  "inbox's total and how many are unread. Text is in the game's display language. This only reads: " +
                  "it doesn't mark anything as read. Fails with a 503 when the game isn't running or no save is loaded.")]
     public static async Task<string> GetInbox(

@@ -30,9 +30,22 @@ internal static class InboxConstants
     // A forwarded message attaches the article; any other attaches itself.
     public const string Article = "AttachmentsNewsItem.NewsBodyString";
 
+    // What a message's buttons act on. A weekly staff-meeting message ("Staffing Advice", "Coaching Advice", ...) has
+    // one whose record names the meeting's kind and date, which its body doesn't carry: the advice itself is on the
+    // club's staff meeting, read for that kind (AdviceDeliveryType) and date.
+    public const string ActionReferences = "NewsItemActionDataReferences";
+    public const string ActionReference = "NewsItemActionDataReference";
+    public const string StaffMeetingType = "StaffMeetingType";
+
+    public const string StaffMeeting = "Team.Club.StaffMeeting.StaffMeetingData";
+    public const string AdviceDeliveryType = "AdviceDeliveryType";
+    public const string MeetingDate = "Date";
+
+    public static string MessageDate(int id) => $"{Messages}[{GameConstants.UniqueId}={id}].{Date}";
+
     public static readonly string[] MessageProperties =
     [
         GameConstants.UniqueId, Date, Time, Sender, Title, Subtitle, Body, IsRead, IsImportant, IsPriority, CanReply,
-        HasReplied, IsForwarded, Source
+        HasReplied, IsForwarded, Source, ActionReferences
     ];
 }
