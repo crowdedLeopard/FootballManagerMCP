@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using FootballManager.Application.Exceptions;
 using FootballManager.Application.Interfaces;
 using FootballManager.Domain.Training;
@@ -184,20 +184,23 @@ internal sealed class TrainingBridgeClient(GameBridge bridge, GameVocabulary voc
             cancellationToken);
     }
 
-    public Task SetOutOfPossessionRoleAsync(int playerId, long role, CancellationToken cancellationToken = default)
+    public async Task SetOutOfPossessionRoleAsync(int playerId, long role, CancellationToken cancellationToken = default)
     {
         // As a focus goes: the player's out-of-possession record with the new row in it, field by field.
-        var data = new Dictionary<string, string>();
+        // The row goes as the dropdown's row record: the list the game binds for it stays empty until the dropdown opens.
+        var name = (await GetPositionChoicesAsync(playerId, cancellationToken))?.OutOfPossessionRoles
+            .FirstOrDefault(r => r.Id == role)?.Name ?? string.Empty;
+        var data = new Dictionary<string, object>();
 
         foreach (var field in TrainingConstants.OutOfPossessionFields)
         {
             data[field] = $"@{TrainingConstants.OutOfPossessionRecord}.{field}";
         }
 
-        data[TrainingConstants.OutOfPossessionRowField] = $"@{TrainingConstants.OutOfPossessionRecord}.{TrainingConstants.OutOfPossessionChoicesField}[{Selector}={role}]";
+        data[TrainingConstants.OutOfPossessionRowField] = new Dictionary<string, object> { [Selector] = role, ["DisplayValue"] = name };
         data[TrainingConstants.OutOfPossessionChoicesField] = $"@{TrainingConstants.OutOfPossessionRecord}.{TrainingConstants.OutOfPossessionChoicesField}";
 
-        return bridge.WriteAsync<JsonElement>(
+        await bridge.WriteAsync<JsonElement>(
             OnPlayerTraining(playerId).ToWrite("/native",
                 ("event", TrainingConstants.OutOfPossessionEvent),
                 ("data", JsonSerializer.Serialize(data)),
