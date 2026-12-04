@@ -20,6 +20,10 @@ internal sealed class BridgePlayerTrainingDto
     [JsonPropertyName(TrainingConstants.PositionChoice)]
     public long? PositionChoice { get; set; }
 
+    /// <summary>The picked role's name, as the IP Role dropdown shows it.</summary>
+    [JsonPropertyName(TrainingConstants.PositionChoiceName)]
+    public string? PositionChoiceName { get; set; }
+
     /// <summary>The in-possession role he trains for, as a role mask.</summary>
     [JsonPropertyName(TrainingConstants.RoleId)]
     public ulong? RoleId { get; set; }

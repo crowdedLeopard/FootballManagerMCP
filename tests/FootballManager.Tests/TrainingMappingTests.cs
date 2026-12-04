@@ -64,6 +64,30 @@ public class TrainingMappingTests
     }
 
     [Fact]
+    public void A_picked_role_reads_as_picked_before_the_game_moves_his_target_role()
+    {
+        // As the game had Swindell once set to Ball-Playing Goalkeeper: the picked row says so, TargetRole not yet.
+        var player = new BridgePlayerTrainingDto
+        {
+            Id = 1,
+            Name = "Swindell",
+            Position = 1,
+            PositionChoice = 4096,
+            PositionChoiceName = "Ball-Playing Goalkeeper",
+            RoleId = 1,
+            RoleName = "Goalkeeper"
+        };
+
+        var training = player.BuildAdapter(_config)
+            .AddParameters(MappingConfig.RoleKeysParameter, new Dictionary<ulong, string> { [1] = "Goalkeeper", [4096] = "BallPlayingGoalkeeper" })
+            .AdaptToType<PlayerTraining>();
+
+        Assert.Equal("Ball-Playing Goalkeeper", training.RoleName);
+        Assert.Equal("BallPlayingGoalkeeper", training.RoleKey);
+        Assert.False(training.FollowsMatchRole);
+    }
+
+    [Fact]
     public void A_submenu_row_carries_its_submenu_label()
     {
         var rows = TrainingRows.Of(

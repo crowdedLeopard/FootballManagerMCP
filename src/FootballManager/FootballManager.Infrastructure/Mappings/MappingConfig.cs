@@ -125,8 +125,8 @@ public class MappingConfig
             .Map(dest => dest.PlayerId, src => src.Id ?? 0)
             .Map(dest => dest.Name, src => src.Name ?? string.Empty)
             .Map(dest => dest.Position, src => PositionCode(src.Position))
-            .Map(dest => dest.RoleKey, src => RoleKey(src.RoleId))
-            .Map(dest => dest.RoleName, src => Text(src.RoleName))
+            .Map(dest => dest.RoleKey, src => RoleKey(PickedRole(src) ?? src.RoleId))
+            .Map(dest => dest.RoleName, src => PickedRole(src) != null ? Text(src.PositionChoiceName) : Text(src.RoleName))
             .Map(dest => dest.FollowsMatchRole, src => src.PositionChoice == TrainingConstants.MatchPosition)
             .Map(dest => dest.OutOfPossessionRole, src => Chosen(src.OutOfPossessionRole))
             .Map(dest => dest.Focus, src => src.Focus == null || src.Focus.PropertyValue == null || src.Focus.PropertyValue < 0 ? null : src.Focus)
@@ -778,6 +778,15 @@ public class MappingConfig
             .OfType<TacticalPosition>()
             .Distinct()
             .ToList();
+    }
+
+    // The role picked for a player's training (TrainingConstants.PositionChoice), when one is picked and named; the role
+    // mask the game gives it as a signed number.
+    private static ulong? PickedRole(BridgePlayerTrainingDto training)
+    {
+        return training.PositionChoice is > 0 and var picked && !string.IsNullOrWhiteSpace(training.PositionChoiceName)
+            ? (ulong)picked
+            : null;
     }
 
     private static string? RoleKey(ulong? mask)

@@ -36,7 +36,11 @@ internal static class TrainingConstants
     public const string PlayerTraining = "PlayerTraining";
 
     public const string Position = "PlayerTraining.TrainingPosition.Position";
+    // The role picked on the "Position/Role" menu, which its IP Role dropdown shows: 0 for what he plays in matches. It
+    // can differ from TargetRole, which keeps the role he was training in until the game moves him over (a goalkeeper
+    // set to Ball-Playing Goalkeeper still had TargetRole Goalkeeper), so a picked role is reported from here.
     public const string PositionChoice = "PlayerTraining.TrainingPosition.NewPositionAndRoleRow.PropertyValue";
+    public const string PositionChoiceName = "PlayerTraining.TrainingPosition.NewPositionAndRoleRow.DisplayValue";
     public const string RoleId = "PlayerTraining.TrainingPosition.TargetRole.TacticsRoleID";
     public const string RoleName = "PlayerTraining.TrainingPosition.TargetRole.TacticsRoleName";
     public const string OutOfPossessionRole = "PlayerTraining.OOPTraining.IndividualOOPTrainingRoleRow";
@@ -54,7 +58,7 @@ internal static class TrainingConstants
 
     public static readonly string[] PlayerProperties =
     [
-        GameConstants.UniqueId, GameConstants.Name, Position, PositionChoice, RoleId, RoleName, OutOfPossessionRole, Focus,
+        GameConstants.UniqueId, GameConstants.Name, Position, PositionChoice, PositionChoiceName, RoleId, RoleName, OutOfPossessionRole, Focus,
         FocusCanEdit, FocusHumanControlled, Intensity, IntensityAutomatic, IntensityCanEdit, RestDays, Rating, Workload,
         FocusList, IntensityList
     ];
