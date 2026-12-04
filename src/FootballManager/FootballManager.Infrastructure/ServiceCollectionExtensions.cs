@@ -47,6 +47,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IStaffGameClient, StaffBridgeClient>();
         services.AddScoped<IMentoringGameClient, MentoringBridgeClient>();
         services.AddScoped<ICaptaincyGameClient, CaptaincyBridgeClient>();
+        services.AddScoped<ISetPieceGameClient, SetPieceBridgeClient>();
         services.AddScoped<ITrainingGameClient, TrainingBridgeClient>();
         services.AddScoped<ICompetitionsGameClient, CompetitionsBridgeClient>();
         services.AddScoped<DatabaseSearchBridgeClient>();

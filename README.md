@@ -59,6 +59,8 @@ Everything runs on your PC. Nothing is sent anywhere, except what your AI client
 | | `get_role_fit` | Every role at a position, and how each of your players rates in it |
 | | `get_tactic_options` | Every style, mentality, formation and instruction a tactic can take |
 | | `set_tactic` | Builds or changes a tactic in a slot: shape, roles, lineup, instructions |
+| | `get_set_pieces` | Who takes the active tactic's corners, free kicks (shooting range, wide, deep) and throw-ins from each side, and the penalty order |
+| | `set_set_piece_takers` / `set_penalty_takers` | Sets a set piece's takers from one side or both, or the penalty takers, in order |
 | Matches | `get_matches` | Your season so far, match by match, with the shape you played |
 | | `get_match` | One match in depth: both teams' numbers, goals, red cards, shoot-outs, substitutions, every player's position, role and stats, and the game's post-match analysis |
 | Opponents | `get_team` | A scouting report on any team: record, style home and away, usual shapes and starters, squad |
@@ -91,7 +93,8 @@ review and a match plan with these tools (see [step 8](#8-optional-install-the-t
   request at a time, so nothing else reads or writes while another team is the current one.
 - **Every change is a dry run first.** The tools that change something (`set_tactic`, `run_player_search`,
   `create_recruitment_focus`, `remove_recruitment_focus`, `scout_player`, `scout_team`, `shortlist_player`,
-  `create_shortlist`, `offer_trials`, `end_trials`, `set_training`) only check and describe the change unless they're called with
+  `create_shortlist`, `offer_trials`, `end_trials`, `set_training`, `set_set_piece_takers`, `set_penalty_takers`) only
+  check and describe the change unless they're called with
   `apply: true`. Their descriptions tell the AI to ask you before applying.
 - **Scouting shows its cost first.** Scouting has no price up front: it costs travel and expenses as the scout works.
   The dry runs of `scout_player` and `scout_team` show the season's scouting budget (spent and left) and the game's own

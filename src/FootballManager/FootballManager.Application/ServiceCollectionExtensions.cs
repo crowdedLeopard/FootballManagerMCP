@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IStaffService, StaffService>();
         services.AddScoped<IMentoringService, MentoringService>();
         services.AddScoped<ICaptaincyService, CaptaincyService>();
+        services.AddScoped<ISetPieceService, SetPieceService>();
         services.AddScoped<IDatabaseSearchService, DatabaseSearchService>();
         services.AddScoped<ITrialsService, TrialsService>();
         services.AddScoped<ITrainingService, TrainingService>();
