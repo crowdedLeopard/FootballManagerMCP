@@ -1,3 +1,5 @@
+using FootballManager.Domain.Players;
+
 namespace FootballManager.Domain.Tactics.Editing;
 
 /// <summary>The active tactic by key, as a tactic edit plans from it, with the squad its players come from.</summary>
@@ -24,4 +26,7 @@ public class EditableTactic
 
     /// <summary>Every first-team player, by FM id.</summary>
     public Dictionary<int, string> Squad { get; set; } = [];
+
+    /// <summary>Whether each first-team player can be picked (out on loan, injured, banned), by FM id.</summary>
+    public Dictionary<int, PlayerAvailability> Availability { get; set; } = [];
 }

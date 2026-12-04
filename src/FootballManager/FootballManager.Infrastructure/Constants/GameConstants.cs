@@ -24,6 +24,18 @@ internal static class GameConstants
     public const string Sharpness = "Sharpness";
     public const string IsInjured = "IsInjured";
     public const string AverageRating = "AverageRating";
+    // Whether a player can be picked: a loan (out: LoanClub is the club he plays for and OnLoanFrom the user's; in:
+    // OnLoanFrom is his parent club), his injury, and his bans (one per competition, BanIsActive while serving one).
+    public const string LoanClub = "LoanClub.Name";
+    public const string LoanedFrom = "OnLoanFrom.Name";
+    public const string LoanStart = "LoanContract.StartDate";
+    public const string LoanEnd = "LoanContract.EndDate";
+    public const string InjuryDescription = "CurrentInjury.InjuryDescription";
+    public const string InjuryReturn = "CurrentInjury.InjuryDurationLong";
+    public const string Bans = "BansOverview";
+
+    public static readonly string[] PlayerAvailability = [LoanClub, LoanedFrom, LoanStart, LoanEnd, InjuryDescription, InjuryReturn, Bans];
+
     public const string CurrentAbility = "PlayerCurrentAbility";
     public const string PotentialAbility = "PlayerPotentialAbility";
 

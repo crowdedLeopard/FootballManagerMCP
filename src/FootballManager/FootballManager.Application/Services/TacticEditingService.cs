@@ -62,6 +62,7 @@ public class TacticEditingService(ITacticEditorGameClient game) : ITacticEditing
             }
 
             var edit = new TacticEdit { Slot = changes.Slot, Applied = apply };
+            edit.Notes.AddRange(Unfit(changes, tactic));
 
             try
             {
@@ -139,6 +140,28 @@ public class TacticEditingService(ITacticEditorGameClient game) : ITacticEditing
         return errors;
     }
 
+    // A player out on loan plays for the other club until he's recalled: he can't be picked.
+    private static string? LoanedOut(EditableTactic tactic, int playerId)
+    {
+        return tactic.Availability.GetValueOrDefault(playerId)?.LoanOut is { } loan
+            ? $"{Name(tactic, playerId)} is on loan at {loan.Club}{(loan.Until is { } until ? $" until {until}" : "")}: he can't be picked."
+            : null;
+    }
+
+    // Injured or banned players can still be named, as in the game, but the answer says so.
+    private static IEnumerable<string> Unfit(TacticChanges changes, EditableTactic tactic)
+    {
+        var picked = changes.Lineup.Select(change => change.PlayerId).Concat(changes.Bench ?? []).Distinct();
+
+        foreach (var playerId in picked)
+        {
+            if (tactic.Availability.GetValueOrDefault(playerId) is { LoanOut: null, Reasons.Count: > 0 } availability)
+            {
+                yield return $"{Name(tactic, playerId)} is unavailable: {string.Join("; ", availability.Reasons)}.";
+            }
+        }
+    }
+
     private static void ValidateBench(TacticChanges changes, EditableTactic tactic, Action<string, string> add)
     {
         if (changes.Bench is not { } bench)
@@ -170,6 +193,10 @@ public class TacticEditingService(ITacticEditorGameClient game) : ITacticEditing
             else if (starters.Contains(bench[i]))
             {
                 add($"bench[{i}]", $"{Name(tactic, bench[i])} starts: a starter can't be on the bench too.");
+            }
+            else if (LoanedOut(tactic, bench[i]) is { } loan)
+            {
+                add($"bench[{i}]", loan);
             }
         }
     }
@@ -205,6 +232,10 @@ public class TacticEditingService(ITacticEditorGameClient game) : ITacticEditing
             if (!tactic.Squad.ContainsKey(change.PlayerId))
             {
                 add($"{property}.playerId", $"No first-team player has id {change.PlayerId} (get_squad lists their ids).");
+            }
+            else if (LoanedOut(tactic, change.PlayerId) is { } loan)
+            {
+                add($"{property}.playerId", loan);
             }
 
             foreach (var inPossession in Phases)

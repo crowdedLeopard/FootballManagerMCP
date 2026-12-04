@@ -35,6 +35,9 @@ public class Player
 
     public List<PlayerAttribute> Attributes { get; set; } = [];
 
+    /// <summary>Whether he can be picked for the user's next match, and why not. Filled by the squad read.</summary>
+    public PlayerAvailability? Availability { get; set; }
+
     /// <summary>Only filled when asked for.</summary>
     public PlayerSeasonStats? SeasonStats { get; set; }
 

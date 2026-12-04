@@ -2,10 +2,12 @@ using System.Globalization;
 using System.Text.Json;
 using FootballManager.Application.Exceptions;
 using FootballManager.Application.Interfaces;
+using FootballManager.Domain.Players;
 using FootballManager.Domain.Tactics;
 using FootballManager.Domain.Tactics.Editing;
 using FootballManager.Infrastructure.Constants;
 using FootballManager.Infrastructure.Dtos;
+using FootballManager.Infrastructure.Dtos.Players;
 using FootballManager.Infrastructure.Dtos.Tactics;
 using FootballManager.Infrastructure.Dtos.Tactics.Editing;
 using FootballManager.Infrastructure.Mappings;
@@ -84,8 +86,9 @@ internal sealed class TacticEditorBridgeClient(
         var withBall = LineupAsync(inPossession: true, cancellationToken);
         var withoutBall = LineupAsync(inPossession: false, cancellationToken);
         var selection = SelectionAsync(cancellationToken);
+        var availability = AvailabilityAsync(cancellationToken);
 
-        await Task.WhenAll(keys, settings, instructions, squad, formationWithBall, formationWithoutBall, withBall, withoutBall, selection);
+        await Task.WhenAll(keys, settings, instructions, squad, formationWithBall, formationWithoutBall, withBall, withoutBall, selection, availability);
 
         // The squad by database index, which is how the matchday squad's places name their players.
         var byDatabaseIndex = (await squad).Items
@@ -126,7 +129,8 @@ internal sealed class TacticEditorBridgeClient(
             Squad = (await squad).Items
                 .Where(player => player.Values.Id is not null)
                 .GroupBy(player => player.Values.Id!.Value)
-                .ToDictionary(group => group.Key, group => group.First().Values.Name ?? string.Empty)
+                .ToDictionary(group => group.Key, group => group.First().Values.Name ?? string.Empty),
+            Availability = await availability
         };
     }
 
@@ -412,6 +416,21 @@ internal sealed class TacticEditorBridgeClient(
                     TacticConstants.RoleValue
                 ]),
             cancellationToken);
+    }
+
+    // Who's out on loan, injured or banned, so a pick of one of them can be refused or flagged.
+    private async Task<Dictionary<int, PlayerAvailability>> AvailabilityAsync(CancellationToken cancellationToken)
+    {
+        var human = await bridge.GetRecordAsync<BridgeHumanDto>(
+            BridgeQuery.FromHuman().Props([GameConstants.TeamName]), cancellationToken);
+        var squad = await bridge.GetSquadAsync<BridgePlayerDto>(
+            [GameConstants.UniqueId, GameConstants.Name, GameConstants.IsInjured, .. GameConstants.PlayerAvailability], cancellationToken);
+        var teamName = human.Values.TeamName ?? string.Empty;
+
+        return squad.Items
+            .Where(player => player.Values.Id is not null)
+            .GroupBy(player => player.Values.Id!.Value)
+            .ToDictionary(group => group.Key, group => SquadBridgeClient.AvailabilityOf(group.First().Values, teamName));
     }
 
     // The first team, with each player's place in the game's database (Source.Index), read once per request.

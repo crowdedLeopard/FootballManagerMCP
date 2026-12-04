@@ -38,6 +38,9 @@ public class MappingConfig
             .Map(dest => dest.Statuses, src => src.Statuses.Count > 0 ? src.Statuses : null)
             .Map(dest => dest.Attributes, src => GroupAttributes(src.Attributes));
 
+        config.NewConfig<PlayerAvailability, PlayerAvailabilityResponse>()
+            .Map(dest => dest.Bans, src => src.Bans.Count > 0 ? src.Bans : null);
+
         Rounded(config.NewConfig<PlayerSeasonStats, PlayerSeasonStatsResponse>());
 
         // Scores and positions as FM writes them: "17" or "15-17", "DCL". Mapster inlines these, null sources included.

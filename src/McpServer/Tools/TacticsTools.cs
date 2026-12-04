@@ -79,6 +79,8 @@ public static class TacticsTools
                  "get_tactic_options, get_role_fit, get_tactics and get_squad). Anything left out stays as it is. " +
                  "By default this is a dry run: it checks every key and returns the planned steps without changing " +
                  "anything. Show the user the plan, and only call again with apply=true once they have agreed. " +
+                 "Players out on loan are refused in the lineup and on the bench; injured or banned picks are allowed, " +
+                 "as in the game, but flagged in notes. " +
                  "The game applies changes in its own order: switching to the slot, style, mentality, team " +
                  "instructions, formations, then the lineup (picks, position moves, roles, player instructions), then the " +
                  "bench (substitutes); the " +

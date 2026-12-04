@@ -57,6 +57,28 @@ internal sealed class BridgePlayerDto
     [JsonPropertyName(GameConstants.TrialEndDate)]
     public string? TrialEndDate { get; set; }
 
+    [JsonPropertyName(GameConstants.LoanClub)]
+    public string? LoanClub { get; set; }
+
+    [JsonPropertyName(GameConstants.LoanedFrom)]
+    public string? LoanedFrom { get; set; }
+
+    [JsonPropertyName(GameConstants.LoanStart)]
+    public string? LoanStart { get; set; }
+
+    [JsonPropertyName(GameConstants.LoanEnd)]
+    public string? LoanEnd { get; set; }
+
+    [JsonPropertyName(GameConstants.InjuryDescription)]
+    public string? InjuryDescription { get; set; }
+
+    [JsonPropertyName(GameConstants.InjuryReturn)]
+    public string? InjuryReturn { get; set; }
+
+    [JsonPropertyName(GameConstants.Bans)]
+    [JsonConverter(typeof(CappedListJsonConverter<BridgeBanDto>))]
+    public List<BridgeBanDto>? Bans { get; set; }
+
     [JsonPropertyName(GameConstants.CurrentAbility)]
     public int? CurrentAbility { get; set; }
 
