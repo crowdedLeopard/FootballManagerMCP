@@ -273,6 +273,15 @@ public class ScoutingEditingService(IScoutingEditorGameClient editor, IScoutingG
         }
     }
 
+    // The menu as the game sent it, so an answer says what was there.
+    private static string Describe(List<MenuEntry> menu)
+    {
+        return menu.Count == 0
+            ? "empty"
+            : string.Join("; ", menu.Select(entry => $"'{entry.Label}'{(entry.CanRun ? "" : " (greyed)")}" +
+                (entry.Children.Count == 0 ? "" : $" > {string.Join(", ", entry.Children.Select(child => $"'{child.Label}'{(child.CanRun ? "" : " (greyed)")} [{child.Children.Count}]"))}")));
+    }
+
     // The entry sending a scout: any scout, or the one named, for the duration asked. The menu's first entries are any
     // scout, then the people the game lets the user name (scouts, other staff), each with the same durations below.
     private static Result<List<int>> ScoutEntry(ScoutedPlayer player, List<MenuEntry> menu, string? scout, ScoutingDuration duration)
@@ -282,7 +291,7 @@ public class ScoutingEditingService(IScoutingEditorGameClient editor, IScoutingG
         if (scout is null)
         {
             return anyScout is null
-                ? Result.Fail<List<int>>(new ValidationError("scout", ["The game offers no 'any scout' entry; name a scout."]))
+                ? Result.Fail<List<int>>(new ValidationError("scout", [$"The game offers no 'any scout' entry; name a scout. Its menu: {Describe(menu)}."]))
                 : Duration(menu, [menu.IndexOf(anyScout)], (int)duration, Enum.GetValues<ScoutingDuration>().Length, TimeDurations);
         }
 
@@ -299,7 +308,7 @@ public class ScoutingEditingService(IScoutingEditorGameClient editor, IScoutingG
         {
             1 => Duration(menu, matches[0].Path, (int)duration, Enum.GetValues<ScoutingDuration>().Length, TimeDurations),
             0 => Result.Fail<List<int>>(new ValidationError("scout",
-                [$"No one called '{scout}' can be sent to watch {player.Name}. The game offers: {string.Join(", ", people.Select(p => p.Label))}."])),
+                [$"No one called '{scout}' can be sent to watch {player.Name}. The game offers: {string.Join(", ", people.Select(p => p.Label))}. Its menu: {Describe(menu)}."])),
             _ => Result.Fail<List<int>>(new ValidationError("scout",
                 [$"'{scout}' matches {string.Join(", ", matches.Select(m => m.Label))}. Give the full name."]))
         };
