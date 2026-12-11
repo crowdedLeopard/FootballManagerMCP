@@ -16,6 +16,9 @@ internal sealed class BridgeMenuItemDto
     public int? Event { get; set; }
 
     public bool? Disabled { get; set; }
+
+    /// <summary>The option in force, among its siblings (a player's transfer status, say).</summary>
+    public bool? Ticked { get; set; }
     public BridgeActionDataDto? ActionData { get; set; }
     public BridgeMenuItemDto? RowData { get; set; }
 

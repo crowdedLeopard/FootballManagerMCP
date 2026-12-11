@@ -14,5 +14,8 @@ public class MenuEntry
     /// <summary>The game shows that confirmation as an error: a warning against going ahead.</summary>
     public bool ConfirmationIsWarning { get; set; }
 
+    /// <summary>The game shows the entry ticked: the option in force, such as a player's current transfer status.</summary>
+    public bool IsTicked { get; set; }
+
     public List<MenuEntry> Children { get; set; } = [];
 }

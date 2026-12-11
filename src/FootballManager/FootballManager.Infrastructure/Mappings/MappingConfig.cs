@@ -316,6 +316,7 @@ public class MappingConfig
             .Map(dest => dest.CanRun, src => MenuRuns(src))
             .Map(dest => dest.Confirmation, src => MenuConfirmation(src))
             .Map(dest => dest.ConfirmationIsWarning, src => MenuWarns(src))
+            .Map(dest => dest.IsTicked, src => MenuFields(src).Ticked == true)
             .Map(dest => dest.Children, src => src.ChildList ?? new List<BridgeMenuItemDto>());
 
         // Every box of the position grid, ticked or not, is a position a focus can ask for.
@@ -744,10 +745,12 @@ public class MappingConfig
         return Text(item.Text) ?? Text(item.RowData?.Text) ?? string.Empty;
     }
 
+    // An entry below the top is greyed out on its wrapper, beside its RowData (a player's transfer status while he's
+    // listed at his own request), not in the RowData itself.
     private static bool MenuRuns(BridgeMenuItemDto item)
     {
         var fields = MenuFields(item);
-        return fields.Event == ScoutingConstants.DoActionEventId && fields.Disabled != true;
+        return fields.Event == ScoutingConstants.DoActionEventId && fields.Disabled != true && item.Disabled != true;
     }
 
     private static BridgeMenuItemDto MenuFields(BridgeMenuItemDto item)

@@ -75,6 +75,7 @@ Everything runs on your PC. Nothing is sent anywhere, except what your AI client
 | | `get_competition_stats` | A league's players ranked by any stat of its stats screen (xG, tackles won, passes completed, headers won, saves...), filtered by position, age and minutes, each cross-checked with your scouting and his contract |
 | Trials | `offer_trials` | Offers trials of 1 to 4 weeks to up to 50 players at once (free agents found with the player search, say) |
 | | `end_trials` | Ends trials, or withdraws offers not yet answered, for up to 50 players at once |
+| Transfers | `set_transfer_status` | Puts your own players on or off the transfer list, and sets their loan status (available, unavailable or not set), for up to 50 players at once |
 | Training | `get_training` | This week's and next week's sessions, and each player's training position, role, additional focus, intensity and rating |
 | | `set_training` | Changes players' additional focus and intensity (or rests them), and sessions of the schedule |
 | Database | `search_database` | The game's search box: any player, staff member, club, competition or nation in the world |
@@ -93,13 +94,14 @@ review and a match plan with these tools (see [step 8](#8-optional-install-the-t
   request at a time, so nothing else reads or writes while another team is the current one.
 - **Every change is a dry run first.** The tools that change something (`set_tactic`, `run_player_search`,
   `create_recruitment_focus`, `remove_recruitment_focus`, `scout_player`, `scout_team`, `shortlist_player`,
-  `create_shortlist`, `offer_trials`, `end_trials`, `set_training`, `set_set_piece_takers`, `set_penalty_takers`) only
-  check and describe the change unless they're called with
+  `create_shortlist`, `offer_trials`, `end_trials`, `set_transfer_status`, `set_training`, `set_set_piece_takers`,
+  `set_penalty_takers`) only check and describe the change unless they're called with
   `apply: true`. Their descriptions tell the AI to ask you before applying.
 - **Scouting shows its cost first.** Scouting has no price up front: it costs travel and expenses as the scout works.
   The dry runs of `scout_player` and `scout_team` show the season's scouting budget (spent and left) and the game's own
-  confirmation message, and the game's warnings block the change. `scout_team`, `offer_trials` and `end_trials` only
-  apply with the number of players you agreed to: if the plan has changed since the dry run, nothing is sent.
+  confirmation message, and the game's warnings block the change. `scout_team`, `offer_trials`, `end_trials` and
+  `set_transfer_status` only apply with the number of players you agreed to: if the plan has changed since the dry
+  run, nothing is sent.
 - **No changes during a match.** The plugin refuses every change while a match is being played, and when it can't
   tell whether one is.
 - **Web pages can't change your game.** The plugin only takes a change as a POST with its own header, which a page

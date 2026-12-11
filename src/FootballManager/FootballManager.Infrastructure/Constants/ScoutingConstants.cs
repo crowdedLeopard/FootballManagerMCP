@@ -189,10 +189,16 @@ internal static class ScoutingConstants
     // "End trial" (PersonTerminateTrial), a single entry, on a player on trial at the club.
     public const uint EndTrialAction = 1299399024;
 
+    // "Transfer" on a player of the user's club (PersonSetPlayersTransferStatus): "Set Transfer Status" (a dialog),
+    // then "Transfer Status" (Transfer listed, No status set), "Loan Status" (Available for loan, No status set,
+    // Unavailable for loan) and "Transfer Offer Options", each ticking the option in force.
+    public const uint SetTransferStatusAction = 1766943801;
+
     public static uint ActionIdOf(PlayerMenuAction action)
     {
         return action switch
         {
+            PlayerMenuAction.SetTransferStatus => SetTransferStatusAction,
             PlayerMenuAction.AddToShortlist => AddToShortlistAction,
             PlayerMenuAction.RemoveFromShortlist => RemoveFromShortlistAction,
             PlayerMenuAction.OfferTrial => OfferTrialAction,

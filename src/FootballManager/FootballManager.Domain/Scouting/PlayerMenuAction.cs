@@ -15,5 +15,11 @@ public enum PlayerMenuAction
     WithdrawOffer,
 
     /// <summary>End the trial of a player on trial at the club: he leaves it.</summary>
-    EndTrial
+    EndTrial,
+
+    /// <summary>
+    /// A player of the user's club: his transfer status (listed or not), loan status (available, unavailable or not
+    /// set) and how offers for him are handled, under "Transfer" in his menu.
+    /// </summary>
+    SetTransferStatus
 }
