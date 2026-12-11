@@ -304,26 +304,25 @@ internal sealed class ScoutingEditorBridgeClient(
         return player.Values.Adapt<ScoutedPlayer>();
     }
 
-    // The players of these ids that the lists hold, each in the first list holding him.
+    // The players of these ids that the lists hold, each in the first list holding him. A list the game can't read (a
+    // focus it no longer holds under that id) is passed over: the others still find their players.
     private async Task<Dictionary<int, ScoutedPlayer>> FindInAsync(
         IReadOnlyCollection<int> playerIds, List<(string Path, int? SearchType)> lists, CancellationToken cancellationToken)
     {
-        var reads = lists.Select(list => bridge.GetListAsync<BridgeScoutedPlayerDto>(
+        var reads = await ListReads.SkippingUnansweredAsync(lists.Select(list => bridge.GetListAsync<BridgeScoutedPlayerDto>(
             ScoutingBridgeClient.InSearch(BridgeQuery.FromHuman(), list.SearchType)
                 .List(list.Path)
                 .WithHumanAndTeam()
                 .Props(PlayerFlags),
             cancellationToken,
-            gapsExpected: true)).ToList();
-
-        await Task.WhenAll(reads);
+            gapsExpected: true)).ToList());
 
         var wanted = playerIds.ToHashSet();
         var found = new Dictionary<int, ScoutedPlayer>();
 
         for (var i = 0; i < lists.Count; i++)
         {
-            foreach (var player in (await reads[i]).Items)
+            foreach (var player in reads[i]?.Items ?? [])
             {
                 if (player.Values.Id is { } id && wanted.Contains(id) && !found.ContainsKey(id))
                 {
